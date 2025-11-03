@@ -1,0 +1,91 @@
+#!/bin/bash
+# Linux User Management System
+# Author: Parv
+# College Project
+
+LOG_FILE="/var/log/usermanager.log"
+
+# Check root privilege
+if [[ $EUID -ne 0 ]]; then
+   echo " This script must be run as root!" 
+   exit 1
+fi
+
+# Function to log actions
+log_action() {
+    echo "$(date +"%Y-%m-%d %H:%M:%S") - $1" >> $LOG_FILE
+}
+
+# Function to add user
+add_user() {
+    read -p "Enter username to add: " username
+    if id "$username" &>/dev/null; then
+        echo "⚠  User already exists!"
+    else
+        useradd "$username"
+        passwd "$username"
+        echo " User '$username' added successfully."
+        log_action "Added user: $username"
+    fi
+}
+
+# Function to delete user
+delete_user() {
+    read -p "Enter username to delete: " username
+    if id "$username" &>/dev/null; then
+        userdel -r "$username"
+        echo " User '$username' deleted successfully."
+        log_action "Deleted user: $username"
+    else
+        echo "⚠  User does not exist!"
+    fi
+}
+
+# Function to modify user
+modify_user() {
+    read -p "Enter username to modify: " username
+    if id "$username" &>/dev/null; then
+        read -p "Enter new shell (e.g. /bin/bash): " shell
+        usermod -s "$shell" "$username"
+        echo " User '$username' shell changed to $shell."
+        log_action "Modified user: $username (shell=$shell)"
+    else
+        echo "⚠  User does not exist!"
+    fi
+}
+
+# Function to list users
+list_users() {
+    echo " List of system users:"
+    cut -d: -f1 /etc/passwd
+    log_action "Listed all users"
+}
+
+# Function to view log
+view_log() {
+    echo " User Management Log:"
+    cat $LOG_FILE
+}
+
+# Menu
+while true; do
+    echo -e "\n===== USER MANAGEMENT MENU ====="
+    echo "1. Add User"
+    echo "2. Delete User"
+    echo "3. Modify User"
+    echo "4. List All Users"
+    echo "5. View Log History"
+    echo "6. Exit"
+    read -p "Enter your choice [1-6]: " choice
+
+    case $choice in
+        1) add_user ;;
+        2) delete_user ;;
+        3) modify_user ;;
+        4) list_users ;;
+        5) view_log ;;
+        6) echo " Exiting..."; break ;;
+        *) echo " Invalid choice. Try again." ;;
+    esac
+
+Done
